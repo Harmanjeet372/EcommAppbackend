@@ -74,13 +74,15 @@ public class UserService {
         user.setPhone(userRequest.getPhone());
 
 
-        if(userRequest.getAddress()!=null){
-            Address address=new Address();
-            address.setCity(user.getAddress().getCity());
-            address.setCountry(user.getAddress().getCountry());
-            address.setStreet(user.getAddress().getStreet());
-            address.setZipcode(user.getAddress().getZipcode());
-            address.setState(user.getAddress().getState());
+        AddressDTO addressDto = userRequest.getAddress();
+        if (addressDto != null) {
+            // reuse the existing Address row if there is one, otherwise create a new one
+            Address address = user.getAddress() != null ? user.getAddress() : new Address();
+            address.setStreet(addressDto.getStreet());
+            address.setCity(addressDto.getCity());
+            address.setState(addressDto.getState());
+            address.setZipcode(addressDto.getZipcode());
+            address.setCountry(addressDto.getCountry());
             user.setAddress(address);
         }
     }

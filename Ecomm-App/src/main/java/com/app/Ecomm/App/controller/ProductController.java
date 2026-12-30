@@ -37,7 +37,7 @@ public class ProductController {
         return ResponseEntity.ok(productService.searchProducts(keyword));
     }
 
-    @PutMapping({"/id"})
+    @PutMapping("/{id}")
     public ResponseEntity<ProductResponse> updateProduct(@RequestBody ProductRequest productRequest, @PathVariable Long id){
         return productService.updateProduct(productRequest,id)
                 .map(ResponseEntity::ok)
@@ -48,7 +48,7 @@ public class ProductController {
     public ResponseEntity<Void>deleteProduct(@PathVariable Long id){
          boolean product=productService.deleteProduct(id);
          if(product) { //if product is deleted thn show no content found which means its deleted from database
-             ResponseEntity.noContent().build();
+            return ResponseEntity.noContent().build();
          }
          return ResponseEntity.notFound().build(); //else product not found
     }

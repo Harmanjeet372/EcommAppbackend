@@ -11,7 +11,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 
-@Entity(name="user-table")
+@Entity
+@Table(name="users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,6 +25,8 @@ public class User {
     private String lastName;
     private String email;
     private String phone;
+
+    @Enumerated(EnumType.STRING)
     private UserRole role=UserRole.CUSTOMER;
 
     //here we are using one to one relationship between a user and address such that one user has one address , joining on the basis of address_id which is primary key  and  foreign key in secondtable

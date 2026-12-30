@@ -28,7 +28,7 @@ public class CartController {
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    @DeleteMapping("/items/{productid}")
+    @DeleteMapping("/items/{productId}")
     public ResponseEntity<Void> deleteFromCart(@RequestHeader("X-User-Id") String userid, @PathVariable Long productId){
         boolean deleted=cartService.deleteFromCart(userid,productId);
         if(deleted){

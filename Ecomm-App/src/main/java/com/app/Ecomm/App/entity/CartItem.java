@@ -8,7 +8,8 @@ import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.cglib.core.Local;
 
 import java.time.LocalDateTime;
-@Entity(name="Cart")
+@Entity
+@Table(name="cart_items")
 @Data
 @NoArgsConstructor
 public class CartItem {

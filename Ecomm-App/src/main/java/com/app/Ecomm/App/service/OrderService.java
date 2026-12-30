@@ -6,6 +6,7 @@ import com.app.Ecomm.App.entity.*;
 import com.app.Ecomm.App.repository.CartRepository;
 import com.app.Ecomm.App.repository.OrderRepository;
 import com.app.Ecomm.App.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,7 +22,8 @@ public class OrderService {
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
 
-    public Optional<OrderResponse> createOrder(String userid) {
+    @Transactional
+    public OrderResponse createOrder(String userid) {
         // 1. Validate user
         User user = userRepository.findById(Long.valueOf(userid))
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -42,6 +44,18 @@ public class OrderService {
         List<OrderItem> orderItemsList = new ArrayList<>();
 
         for (CartItem cartItem : cartItems) {
+            Product product = cartItem.getProduct();
+            // Check stock
+            if (product.getStockQuantity() < cartItem.getQuantity()) {
+                throw new RuntimeException(
+                        "Insufficient stock for " + product.getName()
+                );
+            }
+            // Reduce stock
+            product.setStockQuantity(
+                    product.getStockQuantity() - cartItem.getQuantity()
+            );
+
             OrderItem orderItem = new OrderItem();
             orderItem.setProduct(cartItem.getProduct());
             orderItem.setQuantity(cartItem.getQuantity());
@@ -49,12 +63,12 @@ public class OrderService {
             orderItem.setPrice(cartItem.getProduct().getPrice());
             orderItem.setOrder(order);
 
-            orderItemsList.add(orderItem);
-            totalAmount += cartItem.getPrice(); // Already unitPrice * quantity
+            totalAmount += product.getPrice() * cartItem.getQuantity();
+
+            order.getItemList().add(orderItem);
         }
 
         order.setTotalAmount(totalAmount);
-        order.setItemList(orderItemsList);
 
         // 5. Save Order (CascadeType.ALL saves all OrderItems automatically)
         Order savedOrder = orderRepository.save(order);
@@ -63,7 +77,7 @@ public class OrderService {
         cartRepository.deleteByUser(user);
 
         // 7. Map entity to DTO and return
-        return Optional.of(mapToOrderResponse(savedOrder));
+        return mapToOrderResponse(savedOrder);
     }
 
     private OrderResponse mapToOrderResponse(Order order) {

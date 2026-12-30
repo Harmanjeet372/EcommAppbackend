@@ -4,7 +4,6 @@ import com.app.Ecomm.App.dto.ProductRequest;
 import com.app.Ecomm.App.dto.ProductResponse;
 import com.app.Ecomm.App.entity.Product;
 import com.app.Ecomm.App.repository.ProductRepository;
-import jakarta.transaction.Transactional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
