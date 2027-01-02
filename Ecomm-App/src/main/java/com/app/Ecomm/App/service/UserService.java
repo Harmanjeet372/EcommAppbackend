@@ -5,6 +5,7 @@ import com.app.Ecomm.App.dto.UserRequest;
 import com.app.Ecomm.App.dto.UserResponse;
 import com.app.Ecomm.App.entity.Address;
 import com.app.Ecomm.App.entity.User;
+import com.app.Ecomm.App.exceptions.ResourceNotFoundException;
 import com.app.Ecomm.App.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
@@ -39,7 +40,7 @@ public class UserService {
         userRepository.save(user);
     }
 
-    public Optional<UserResponse> fetchUser(Long id) {
+    public UserResponse fetchUser(Long id) {
         //this is old fashioned code
 //        for(User user:userList){
 //            if(user.getId().equals(id)){
@@ -53,18 +54,18 @@ public class UserService {
         // .filter(user->user.getId().equals(id))
         //  .findFirst();
         //this above thing was implemented bcoz we wew using list as database but now we have repo layer to interactwith database so
-        return userRepository.findById(id)
-                .map(this::mapToUserResponse);
+        User user= userRepository.findById(id)
+                .orElseThrow(()->new ResourceNotFoundException("User not found with id"));
+        return mapToUserResponse(user);
 
     }
 
-    public Optional<UserResponse>  updateUser(Long id, UserRequest updateUserRequest) {
-        return userRepository.findById(id) //findById takes optional and of form user
-                .map( existingUser -> {
-                    updateUserFromRequest(existingUser,updateUserRequest);
-                    userRepository.save(existingUser); //here we are using repo layer and saving the user details after updating
-                    return mapToUserResponse(existingUser);
-                });
+    public UserResponse  updateUser(Long id, UserRequest updateUserRequest) {
+        User existingUser= userRepository.findById(id)//findById takes optional and of form user
+                .orElseThrow(()-> new ResourceNotFoundException("User not found with id"));
+        updateUserFromRequest(existingUser,updateUserRequest);
+        User saved=userRepository.save(existingUser); //here we are using repo layer and saving the user details after updating
+        return mapToUserResponse(saved);
     }
 
     private void updateUserFromRequest(User user, UserRequest userRequest) {

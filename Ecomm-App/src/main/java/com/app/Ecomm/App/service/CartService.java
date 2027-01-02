@@ -4,9 +4,12 @@ import com.app.Ecomm.App.dto.CartRequest;
 import com.app.Ecomm.App.entity.CartItem;
 import com.app.Ecomm.App.entity.Product;
 import com.app.Ecomm.App.entity.User;
+import com.app.Ecomm.App.exceptions.InsufficientStockException;
+import com.app.Ecomm.App.exceptions.ResourceNotFoundException;
 import com.app.Ecomm.App.repository.CartRepository;
 import com.app.Ecomm.App.repository.ProductRepository;
 import com.app.Ecomm.App.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -22,24 +25,26 @@ public class CartService {
     private final UserRepository userRepository;
     private final ProductRepository productRepository;
 
-    public boolean addToCart(String userId, CartRequest request) {
+    public void addToCart(String userId, CartRequest request) {
         //look for product if its valid
-        Optional<Product> productOpt = productRepository.findById(request.getProductId());
-        if (productOpt.isEmpty()) {
-            return false;
-        }
-        Product product = productOpt.get();
+        Product product = productRepository.findById(request.getProductId())
+                .orElseThrow(()->new ResourceNotFoundException("Product not found with this id"+userId));
+//        if (product.isEmpty()) {
+//            return false;
+//        }
+//        Product product = productOpt.get();
 
         //check if there is enough stockQuantity of a valid product
         if (product.getStockQuantity() < request.getQuantity()) {
-            return false;
+            throw new InsufficientStockException(product.getName());
         }
 //look for user validations
-        Optional<User> userOpt = userRepository.findById(Long.valueOf(userId));//required was Long and we were passing value as string (in userRequest)
-        if (userOpt.isEmpty()) {
-            return false;
-        }
-        User user = userOpt.get();
+        User user = userRepository.findById(Long.valueOf(userId))//required was Long and we were passing value as string (in userRequest)
+                .orElseThrow(()->new ResourceNotFoundException("User not found with this id"+userId));
+//        if (userOpt.isEmpty()) {
+//            return false;
+//        }
+//        User user = userOpt.get();
 
         CartItem existingCartItem = cartRepository.findByUserAndProduct(user, product);
 
@@ -60,33 +65,29 @@ public class CartService {
             cartItem.setPrice(product.getPrice() * request.getQuantity());
             cartRepository.save(cartItem);
         }
-        return true; // we are returning true bcoz if codebase reached till here which means we have added the product to the cart with either of two choices
     }
-
-    public boolean deleteFromCart(String userid, Long productId) {
+    @Transactional
+    public void deleteFromCart(String userid, Long productId) {
         // 1. Product validation
-        Optional<Product> productOpt = productRepository.findById(productId);
+        Product product = productRepository.findById(productId)
+                .orElseThrow(()->new ResourceNotFoundException("Product not found with id"+productId));
         // 2. User validation
-        Optional<User> userOpt = userRepository.findById(Long.valueOf(userid));
-        //validating both of product and user simultaneously
-        if(productOpt.isPresent() && userOpt.isPresent()){
-            cartRepository.deleteByUserAndProduct( userOpt.get(), productOpt.get());
-            return true;
+        User user = userRepository.findById(Long.valueOf(userid))
+                .orElseThrow(()-> new ResourceNotFoundException("User not found with this id"+userid));
+        //check if the item is  actually in the cart before deleting
+        CartItem existingCartItem= cartRepository.findByUserAndProduct( user,product);
+        if(existingCartItem==null) {
+            //else throw  exception if either product is not valid or user is not valid thn we cant delete it
+            throw new ResourceNotFoundException("Product is not in the cart");
         }
-        //else return false if either product is not valid or user is not valid thn we cant delete it
-        return false;
+        cartRepository.delete(existingCartItem);
     }
 
     public List<CartItem> getCartItem(String userid) {
         //validation if user is valid
-        Optional<User> userOpt=userRepository.findById(Long.valueOf(userid));
-        if(userOpt.isPresent()){
-            return cartRepository.findByUser(userOpt.get());
-        }
-        else{
-            return List.of(); //returning empty list
-
-        }
+        User user=userRepository.findById(Long.valueOf(userid))
+                .orElseThrow(()->new ResourceNotFoundException("User not found with id"+userid));
+            return cartRepository.findByUser(user);
 
     }
 }

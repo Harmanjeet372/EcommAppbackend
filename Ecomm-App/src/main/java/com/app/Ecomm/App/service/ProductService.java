@@ -3,6 +3,7 @@ package com.app.Ecomm.App.service;
 import com.app.Ecomm.App.dto.ProductRequest;
 import com.app.Ecomm.App.dto.ProductResponse;
 import com.app.Ecomm.App.entity.Product;
+import com.app.Ecomm.App.exceptions.ResourceNotFoundException;
 import com.app.Ecomm.App.repository.ProductRepository;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
@@ -49,13 +50,12 @@ public class ProductService {
         return response;
     }
 
-    public Optional<ProductResponse> updateProduct(ProductRequest productRequest, Long id) {
-        return productRepository.findById(id)
-                .map(existingProduct->{
-                    updateProductFromRequest(existingProduct,productRequest);
-                    Product savedProduct=productRepository.save(existingProduct);
-                    return mapToProductResponse(savedProduct);
-                });
+    public ProductResponse updateProduct(ProductRequest productRequest, Long id) {
+        Product existingProduct= productRepository.findById(id)
+                .orElseThrow(()->new ResourceNotFoundException("Product not found with id"+ id));
+        updateProductFromRequest(existingProduct,productRequest);
+        Product savedProduct=productRepository.save(existingProduct);
+        return mapToProductResponse(savedProduct);
     }
 
     public  List<ProductResponse> getProducts() {
@@ -63,14 +63,11 @@ public class ProductService {
                 .map(this::mapToProductResponse)
                 .collect(Collectors.toList());
     }
-    public boolean deleteProduct(Long id) {
-        return productRepository.findById(id)
-                .map(product -> {
+    public void deleteProduct(Long id) {
+        Product product= productRepository.findById(id)
+                .orElseThrow(()-> new ResourceNotFoundException("Product not found with id"+ id));
                     product.setActive(false);
                     productRepository.save(product);
-                    return true;
-                })
-                .orElse(false);
     }
 
     public  List<ProductResponse> searchProducts(String keyword) {

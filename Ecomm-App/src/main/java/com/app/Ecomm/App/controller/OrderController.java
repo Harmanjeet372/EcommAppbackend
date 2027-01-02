@@ -19,7 +19,6 @@ public class OrderController {
 
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(@RequestHeader("X-User-id") String userid) {
-
         OrderResponse orderResponse = orderService.createOrder(userid);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(orderResponse);

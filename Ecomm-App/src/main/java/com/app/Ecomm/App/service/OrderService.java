@@ -3,6 +3,9 @@ package com.app.Ecomm.App.service;
 import com.app.Ecomm.App.dto.OrderItemsDto;
 import com.app.Ecomm.App.dto.OrderResponse;
 import com.app.Ecomm.App.entity.*;
+import com.app.Ecomm.App.exceptions.BadRequestException;
+import com.app.Ecomm.App.exceptions.InsufficientStockException;
+import com.app.Ecomm.App.exceptions.ResourceNotFoundException;
 import com.app.Ecomm.App.repository.CartRepository;
 import com.app.Ecomm.App.repository.OrderRepository;
 import com.app.Ecomm.App.repository.UserRepository;
@@ -26,12 +29,12 @@ public class OrderService {
     public OrderResponse createOrder(String userid) {
         // 1. Validate user
         User user = userRepository.findById(Long.valueOf(userid))
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found with id"+userid));
 
         // 2. Get cart items and ensure cart is not empty
         List<CartItem> cartItems = cartRepository.findByUser(user);
         if (cartItems.isEmpty()) {
-            throw new RuntimeException("Cannot create order: Cart is empty");
+            throw new BadRequestException( "Cannot create order: Cart is empty");
         }
 
         // 3. Create new Order entity (NOT OrderResponse!)
@@ -47,7 +50,7 @@ public class OrderService {
             Product product = cartItem.getProduct();
             // Check stock
             if (product.getStockQuantity() < cartItem.getQuantity()) {
-                throw new RuntimeException(
+                throw new InsufficientStockException(
                         "Insufficient stock for " + product.getName()
                 );
             }

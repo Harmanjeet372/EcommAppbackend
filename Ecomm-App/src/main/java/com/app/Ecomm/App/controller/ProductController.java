@@ -3,6 +3,7 @@ package com.app.Ecomm.App.controller;
 import com.app.Ecomm.App.dto.ProductRequest;
 import com.app.Ecomm.App.dto.ProductResponse;
 import com.app.Ecomm.App.service.ProductService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +24,7 @@ public class ProductController {
 //    }
 
     @PostMapping
-    public ResponseEntity<ProductResponse> createProduct(@RequestBody ProductRequest productRequest){
+    public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest productRequest){
         return new ResponseEntity<ProductResponse>(productService.createProduct(productRequest), HttpStatus.CREATED);
     }
 
@@ -38,18 +39,14 @@ public class ProductController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponse> updateProduct(@RequestBody ProductRequest productRequest, @PathVariable Long id){
-        return productService.updateProduct(productRequest,id)
-                .map(ResponseEntity::ok)
-                .orElseGet(()->ResponseEntity.notFound().build());
+    public ResponseEntity<ProductResponse> updateProduct(@Valid @RequestBody ProductRequest productRequest, @PathVariable Long id){
+        ProductResponse updatedProduct= productService.updateProduct(productRequest,id);
+        return ResponseEntity.ok(updatedProduct);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void>deleteProduct(@PathVariable Long id){
-         boolean product=productService.deleteProduct(id);
-         if(product) { //if product is deleted thn show no content found which means its deleted from database
-            return ResponseEntity.noContent().build();
-         }
+         productService.deleteProduct(id);
          return ResponseEntity.notFound().build(); //else product not found
     }
 
